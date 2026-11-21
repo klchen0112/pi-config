@@ -1,0 +1,4 @@
+{
+  "provider": "deepseek",
+  "deepseekApiKey": "!jq -r '.deepseek.key' \"$HOME/.pi/agent/auth.json\""
+}

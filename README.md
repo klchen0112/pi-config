@@ -15,6 +15,7 @@ modules/pi.nix             # 我的 pi 模块（my.pi.* 选项 + programs.pi.cod
 lib/base.nix               # Home Manager 侧的基底（mkDefault，可被项目覆盖）
 config/settings.nix        # settings.json 的内容（模型、主题、pi 包列表…）
 config/models.json         # 自定义 OpenAI 兼容端点（hermes / a99r50）
+config/web-search.json     # pi-web-access 配置（DeepSeek Search，key 从 auth.json 读）
 config/AGENTS.md           # 用户级全局指令
 templates/project/         # `nix flake init -t` 用的项目骨架
 ```
@@ -107,6 +108,8 @@ den.aspects.pi = {
    `lastChangelogVersion` 之类的运行状态键不在 nix 里，会被保留。
 2. **models.json 只在缺失时安装**（pi.nix 模块行为，不覆盖已存在文件）。改了
    `config/models.json` 之后先 `rm ~/.pi/agent/models.json` 再启动 pi。
+   `config/web-search.json` 由 `home.activation.piWebSearchConfig` 用 jq 合并进
+   `~/.pi/agent/web-search.json`（nix 里的键优先，其余运行态键保留）。
 3. **skills 不在这里管。** `~/.pi/agent/skills` 由 dotfiles 的 `modules/llm/skill.nix`
    （agent-skills-nix，`targets.pi.enable`）同步，重复声明会打架。
 4. **不进仓库的东西：** `auth.json`、`telegram.json`（含 botToken）、`sessions/`。

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -42,5 +43,37 @@ in
       package = lib.mkIf (cfg.package != null) cfg.package;
       jail.enable = cfg.jail;
     };
+
+    # pi-web-access 的 web-search.json 不在 pi.nix 的选项里。
+    # 它会由 curator 在运行时改写，所以用 jq 合并（nix 里的键优先），
+    # 而不是 home.file 软链到 store。
+    home.activation.piWebSearchConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      export PATH="${lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.jq
+      ]}:$PATH"
+
+      agentDir="${config.home.homeDirectory}/.pi/agent"
+      configFile="$agentDir/web-search.json"
+      mkdir -p "$agentDir"
+
+      if [ -L "$configFile" ]; then
+        rm -f "$configFile"
+      fi
+
+      tmp="$(mktemp "$agentDir/web-search.json.XXXXXX")"
+      if [ -f "$configFile" ]; then
+        jq -s '.[0] * .[1]' "$configFile" ${../config/web-search.json} > "$tmp"
+      else
+        printf '%s\n' '{}' | jq -s '.[0] * .[1]' - ${../config/web-search.json} > "$tmp"
+      fi
+      chmod 0600 "$tmp"
+
+      if [ ! -f "$configFile" ] || ! cmp -s "$tmp" "$configFile"; then
+        mv "$tmp" "$configFile"
+      else
+        rm -f "$tmp"
+      fi
+    '';
   };
 }
