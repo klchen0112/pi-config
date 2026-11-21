@@ -7,7 +7,11 @@
   # ---------- 模型 ----------
   defaultProvider = "deepseek";
   defaultModel = "deepseek-flash";
-  defaultThinkingLevel = "high";
+  # DeepSeek 只支持 low/high/max 三档 thinking，默认直接拉满。
+  modelThinkingLevels = {
+    "deepseek/deepseek-flash" = "max";
+    "deepseek/deepseek-v4-pro" = "max";
+  };
   hideThinkingBlock = false;
 
   # ---------- 界面 ----------
