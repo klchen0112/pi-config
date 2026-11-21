@@ -27,21 +27,23 @@ templates/project/         # `nix flake init -t` 用的项目骨架
 nix build .#default
 
 # 只装 pi 并写入 ~/.pi/agent
-nix run home-manager/master -- switch -b backup --flake .#klchen
+nix run home-manager/master -- switch -b backup --flake .#x86_64-linux
 ```
 
 接进 `~/dotfiles`：
 
 ```nix
 # modules/llm/pi.nix 里
-flake-file.inputs.pi-config.url = "path:/home/klchen/pi-config";
+flake-file.inputs.pi-config = {
+  url = "path:/home/klchen/pi-config";
+  inputs.nixpkgs.follows = "nixpkgs";
+  inputs.home-manager.follows = "home-manager";
+};
 
 den.aspects.pi = {
   pi = { pkgs, ... }: {
     imports = [ inputs.pi-config.homeModules.default ];
-    # pi 由 pi.nix 模块装进 home.packages：删掉原来的 llm-agents.pi
-    # 想继续用 nixpkgs 的版本：
-    # my.pi.package = pkgs.llm-agents.pi;
+    my.pi.package = pkgs.llm-agents.pi;
   };
 };
 ```
@@ -118,14 +120,14 @@ den.aspects.pi = {
 6. **动态属性写法。** `devShells.${system}.a` 和 `.b` 不能各写一行（会报
    `dynamic attribute already defined`），要写成
    `devShells.${system} = { a = ...; b = ...; }`。
-7. **版本：** pi.nix 上游 `VERSION.json` 是 v1.5.0，当前系统里装的是 v1.4.0。要留在
-   1.4.0 就 `my.pi.package = pkgs.llm-agents.pi`（项目侧用
+7. **版本：** 本项目默认使用 pi.nix 锁定的版本。dotfiles 通过
+   `my.pi.package = pkgs.llm-agents.pi` 跟随自己的 llm-agents 输入（项目侧可用
    `lib.mkPi { modules = [ { pi.coding-agent.package = pkgs.llm-agents.pi; } ]; }`）。
 8. `models.json` 里有内网主机名（`i12400.klchen.duckdns.org`），仓库要公开先清掉。
 
 ## 已验证
 
-- `nix eval .#homeConfigurations.x86_64-linux.config.programs.pi.coding-agent.settings` → 15 个包 + 主题/模型齐全
+- `nix eval .#homeConfigurations.x86_64-linux.config.programs.pi.coding-agent.settings` → 13 个包、`light/light` 主题和 `deepseek/deepseek-flash` 默认模型
 - `nix build .#packages.x86_64-linux.pi` → pi 1.5.0 wrapper，启动参数里两条
   `--append-system-prompt`（全局 + 项目）与 `--skill` 正常
 - 项目侧 `settings` 递归合并：项目只写 `theme`/`quietStartup`，其余键仍来自全局

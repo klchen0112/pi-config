@@ -135,7 +135,6 @@
         home-manager.lib.homeManagerConfiguration {
           pkgs = import nixpkgs { inherit system; };
           modules = [
-            pi.homeModules.default
             self.homeModules.default
             {
               home.username = user;
@@ -148,8 +147,11 @@
     {
       # 给 ~/dotfiles 用的模块入口
       homeModules = {
-        default = ./modules/pi.nix;
-        pi = ./modules/pi.nix;
+        default.imports = [
+          pi.homeModules.default
+          ./modules/pi.nix
+        ];
+        pi = self.homeModules.default;
       };
 
       # 给项目 flake 用的函数入口：
