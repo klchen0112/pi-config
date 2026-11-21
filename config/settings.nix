@@ -12,10 +12,11 @@
     "deepseek/deepseek-flash" = "max";
     "deepseek/deepseek-v4-pro" = "max";
   };
-  hideThinkingBlock = false;
+  hideThinkingBlock = true;
 
   # ---------- 界面 ----------
-  theme = "dark/dark";
+  theme = "light/light";
+  quietStartup = true;
   showHardwareCursor = true;
   terminal.showTerminalProgress = true;
 
@@ -24,7 +25,6 @@
   packages = [
     "npm:pi-subagents"
     "npm:pi-web-access"
-    "npm:pi-memory"
     "npm:pi-cache-graph"
     "npm:@earendil-works/pi-durable"
     "npm:@earendil-works/pi-ai"
@@ -36,8 +36,6 @@
     "npm:pi-lens"
     "npm:pi-btw"
     "npm:pi-mcp-adapter"
-    # 本地开发的扩展（LLM Wiki）
-    "/home/klchen/pi-llm-wiki"
   ];
 
   # 关掉内置 MCP 网关，改用 pi-mcp-adapter 提供的 mcp 工具
@@ -47,7 +45,6 @@
   # agent-skills-nix（modules/llm/skill.nix, targets.pi）声明式同步。
 
   # ---------- 可按需打开 ----------
-  # quietStartup = "header";            # 隐藏启动时的资源列表，保留版本头
   # showCacheMissNotices = true;        # 显示缓存命中/压缩提示
   # defaultTools = [ "+codemode" ];     # 启用 codemode 工具
   # compaction = { reserveTokens = 32768; keepRecentTokens = 40000; };
