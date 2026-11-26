@@ -11,7 +11,7 @@
 
 ```
 flake.nix                  # homeModules / lib.mkPi / lib.mkShell / templates
-modules/pi.nix             # 我的 pi 模块（my.pi.* 选项 + programs.pi.coding-agent 赋值）
+modules/pi.nix             # 我的 pi 模块（my.pi.* 选项、coding-agent 赋值、MCP 服务表）
 lib/base.nix               # Home Manager 侧的基底（mkDefault，可被项目覆盖）
 config/settings.nix        # settings.json 的内容（模型、主题、pi 包列表…）
 config/models.json         # 自定义 OpenAI 兼容端点（hermes / a99r50）
@@ -35,7 +35,7 @@ nix run home-manager/master -- switch -b backup --flake .#x86_64-linux
 ```nix
 # modules/llm/pi.nix 里
 flake-file.inputs.pi-config = {
-  url = "path:/home/klchen/pi-config";
+  url = "github:klchen0112/pi-config";
   inputs.nixpkgs.follows = "nixpkgs";
   inputs.home-manager.follows = "home-manager";
 };
@@ -53,6 +53,8 @@ den.aspects.pi = {
 | `my.pi.enable` | `true` | 开关 |
 | `my.pi.package` | `null` | `null` = pi.nix 自带的 `coding-agent`（目前 v1.5.0）；`pkgs.llm-agents.pi` = 跟 nixpkgs |
 | `my.pi.jail` | `false` | bubblewrap 沙箱（jail.nix），要额外路径就改 `programs.pi.coding-agent.jail.permissions` |
+| `my.pi.mcp.enable` | `true` | 是否生成 `~/.config/mcp/mcp.json` |
+| `my.pi.mcp.servers` | org-wiki 记忆服务 | 原样写进 `mcpServers` 的服务表 |
 
 ## 2. 每个项目的 devshell
 
@@ -115,8 +117,10 @@ den.aspects.pi = {
 3. **skills 不在这里管。** `~/.pi/agent/skills` 由 dotfiles 的 `modules/llm/skill.nix`
    （agent-skills-nix，`targets.pi.enable`）同步，重复声明会打架。
 4. **不进仓库的东西：** `auth.json`、`telegram.json`（含 botToken）、`sessions/`。
-5. **`path:` input 不跟随本地改动。** 改完 pi-config 要在项目里
-   `nix flake update pi-config`；push 到 git 后换 `github:` 更省事。
+5. **改动要先 push。** dotfiles 和项目 flake 都取
+   `github:klchen0112/pi-config`，所以改完要 commit + push，再到消费方
+   `nix flake update pi-config`。临时调本仓可用 `path:/home/klchen/pi-config`，
+   但它不跟随本地改动。
 6. **动态属性写法。** `devShells.${system}.a` 和 `.b` 不能各写一行（会报
    `dynamic attribute already defined`），要写成
    `devShells.${system} = { a = ...; b = ...; }`。
@@ -124,8 +128,14 @@ den.aspects.pi = {
    `my.pi.package = pkgs.llm-agents.pi` 跟随自己的 llm-agents 输入（项目侧可用
    `lib.mkPi { modules = [ { pi.coding-agent.package = pkgs.llm-agents.pi; } ]; }`）。
 8. `models.json` 里有内网主机名（`i12400.klchen.duckdns.org`），仓库要公开先清掉。
+9. **MCP 服务表在这里。** `~/.config/mcp/mcp.json` 由 `my.pi.mcp.servers` 生成，
+   默认只有 org-wiki 记忆服务，指向 `~/dotfiles` 常驻的代理
+   （`127.0.0.1:8808`，Emacs 里的 mcp-server-lib 由 mcp-proxy 转 HTTP）。
 
 ## 已验证
+
+- `nix eval .#homeConfigurations.x86_64-linux.config.xdg.configFile."mcp/mcp.json".text` →
+  `org_wiki_memory` 指向 `http://127.0.0.1:8808/mcp`
 
 - `nix eval .#homeConfigurations.x86_64-linux.config.programs.pi.coding-agent.settings` → 13 个包、`light/light` 主题和 `deepseek/deepseek-flash` 默认模型
 - `nix build .#packages.x86_64-linux.pi` → pi 1.5.0 wrapper，启动参数里两条

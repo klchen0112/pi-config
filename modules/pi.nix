@@ -31,6 +31,28 @@ in
     };
 
     jail = lib.mkEnableOption "bubblewrap 沙箱（pi.nix 的 jail.nix 集成）";
+
+    mcp = {
+      enable = lib.mkEnableOption "pi-mcp-adapter 的服务表（~/.config/mcp/mcp.json）" // {
+        default = true;
+      };
+
+      servers = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        default = {
+          # 服务由 ~/dotfiles 的 org-wiki-mcp 代理常驻暴露（Emacs + mcp-proxy），
+          # 客户端只连地址，不再各自 spawn stdio 桥。
+          org_wiki_memory = {
+            url = "http://127.0.0.1:8808/mcp";
+            directTools = true;
+          };
+        };
+        description = ''
+          原样写进 `~/.config/mcp/mcp.json` 的 `mcpServers`。内置 MCP 网关在
+          settings 里被 `-builtin:mcp` 关掉了，实际读取方是 pi-mcp-adapter。
+        '';
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -75,5 +97,9 @@ in
         rm -f "$tmp"
       fi
     '';
+
+    xdg.configFile."mcp/mcp.json" = lib.mkIf cfg.mcp.enable {
+      text = builtins.toJSON { mcpServers = cfg.mcp.servers; };
+    };
   };
 }
